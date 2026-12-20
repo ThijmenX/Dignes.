@@ -1,98 +1,296 @@
 
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>LIVE COUNTDOWN</title>
+
+<style>
 * {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
 }
 
 body {
-  min-height: 100vh;
-  background: #000;
-  color: #fff;
-  font-family: Arial, sans-serif;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
+    min-height: 100vh;
+    background: #000;
+    color: #fff;
+    font-family: Arial, Helvetica, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    overflow: hidden;
 }
 
 .container {
-  width: 95%;
-  max-width: 1000px;
+    width: 95%;
+    max-width: 1000px;
 }
 
 .tag {
-  display: inline-block;
-  color: #ff3333;
-  font-size: 13px;
-  font-weight: bold;
-  letter-spacing: 4px;
-  border: 1px solid #ff3333;
-  padding: 10px 20px;
-  border-radius: 5px;
+    display: inline-block;
+    color: #ff3333;
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 4px;
+    border: 1px solid #ff3333;
+    padding: 10px 20px;
+    border-radius: 5px;
 }
 
 h1 {
-  font-size: clamp(35px, 8vw, 75px);
-  font-weight: 900;
-  letter-spacing: -3px;
-  margin: 30px 0;
-  color: white;
+    font-size: clamp(35px, 8vw, 75px);
+    font-weight: 900;
+    letter-spacing: -3px;
+    margin: 30px 0;
+    color: white;
 }
 
 .timer {
-  font-size: clamp(65px, 15vw, 155px);
-  font-weight: 900;
-  letter-spacing: 2px;
-  font-variant-numeric: tabular-nums;
-  color: white;
-  text-shadow: 0 0 25px #ffffff30;
+    font-size: clamp(65px, 15vw, 155px);
+    font-weight: 900;
+    letter-spacing: 2px;
+    font-variant-numeric: tabular-nums;
+    color: white;
+    text-shadow: 0 0 25px #ffffff30;
+    transition: .2s;
 }
 
 .subtitle {
-  color: #888;
-  font-size: 13px;
-  letter-spacing: 5px;
-  margin: 25px 0;
+    color: #777;
+    font-size: 13px;
+    letter-spacing: 5px;
+    margin: 25px 0;
 }
 
 .status {
-  color: #ff3333;
-  font-size: 14px;
-  font-weight: bold;
-  letter-spacing: 3px;
-  margin-top: 20px;
+    color: #ff3333;
+    font-size: 14px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    margin-top: 20px;
 }
 
 .controls {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 35px;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 35px;
 }
 
 button {
-  background: #111;
-  color: white;
-  border: 1px solid #333;
-  padding: 14px 25px;
-  border-radius: 5px;
-  cursor: pointer;
-  font-weight: bold;
+    background: #111;
+    color: white;
+    border: 1px solid #333;
+    padding: 14px 25px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: .2s;
 }
 
 button:hover {
-  background: #222;
-  border-color: #ff3333;
+    background: #222;
+    border-color: #ff3333;
 }
 
 .chaos {
-  background: #b90000;
-  border: none;
+    background: #b90000;
+    border: none;
+}
+
+.shake {
+    animation: shake .4s;
+}
+
+@keyframes shake {
+    0% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+    100% { transform: translateX(0); }
+}
+
+.finished {
+    color: #ff3333;
+    text-shadow: 0 0 20px #ff333355;
 }
 
 @media(max-width:500px) {
-  .timer {
-    letter-spacing: 0;
-  }
+    .timer {
+        letter-spacing: 0;
+    }
+
+    h1 {
+        letter-spacing: -2px;
+    }
 }
+</style>
+</head>
+
+<body>
+
+<div class="container" id="container">
+
+    <div class="tag">● LIVE COUNTDOWN</div>
+
+    <h1>THE FINAL COUNTDOWN</h1>
+
+    <div class="timer" id="timer">
+        00:05:00
+    </div>
+
+    <div class="subtitle">
+        COUNTDOWN TO 19:00
+    </div>
+
+    <div class="status" id="status">
+        WAITING FOR 18:55
+    </div>
+
+    <div class="controls">
+
+        <button class="chaos" onclick="chaos()">
+            ⚡ CHAOS
+        </button>
+
+        <button onclick="fullscreen()">
+            ⛶ FULLSCREEN
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+const START_HOUR = 18;
+const START_MINUTE = 55;
+
+const END_HOUR = 19;
+const END_MINUTE = 0;
+
+const timer = document.getElementById("timer");
+const statusText = document.getElementById("status");
+
+function updateTimer() {
+
+    const now = new Date();
+
+    const start = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        START_HOUR,
+        START_MINUTE,
+        0
+    );
+
+    const end = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        END_HOUR,
+        END_MINUTE,
+        0
+    );
+
+    if (now < start) {
+
+        const difference = start - now;
+
+        showCountdown(difference);
+
+        statusText.textContent = "WAITING FOR 18:55";
+
+        timer.classList.remove("finished");
+
+    }
+
+    else if (now < end) {
+
+        const difference = end - now;
+
+        showCountdown(difference);
+
+        statusText.textContent = "● COUNTDOWN IS LIVE";
+
+        timer.classList.remove("finished");
+
+    }
+
+    else {
+
+        timer.textContent = "00:00:00";
+
+        statusText.textContent = "TIME IS UP!";
+
+        timer.classList.add("finished");
+
+    }
+
+}
+
+function showCountdown(difference) {
+
+    const total = Math.ceil(difference / 1000);
+
+    const hours = Math.floor(total / 3600);
+
+    const minutes = Math.floor(
+        (total % 3600) / 60
+    );
+
+    const seconds = total % 60;
+
+    timer.textContent = [
+        String(hours).padStart(2, "0"),
+        String(minutes).padStart(2, "0"),
+        String(seconds).padStart(2, "0")
+    ].join(":");
+
+}
+
+// Automatisch updaten
+setInterval(updateTimer, 100);
+
+updateTimer();
+
+// Chaos effect
+function chaos() {
+
+    const container = document.getElementById("container");
+
+    container.classList.remove("shake");
+
+    void container.offsetWidth;
+
+    container.classList.add("shake");
+
+}
+
+// Fullscreen
+function fullscreen() {
+
+    if (!document.fullscreenElement) {
+
+        document.documentElement.requestFullscreen?.();
+
+    } else {
+
+        document.exitFullscreen?.();
+
+    }
+
+}
+
+</script>
+
+</body>
+</html>
