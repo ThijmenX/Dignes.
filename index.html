@@ -1,1 +1,367 @@
 
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INSANE LIVE TIMER</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100vh;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #05000d;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: -50%;
+  background: conic-gradient(
+    #ff00cc,
+    #6600ff,
+    #00eaff,
+    #00ff88,
+    #ffea00,
+    #ff00cc
+  );
+  filter: blur(130px);
+  opacity: .3;
+  animation: spin 8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.particles {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.particle {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  box-shadow: 0 0 15px currentColor;
+  animation: float linear infinite;
+}
+
+@keyframes float {
+  from { transform: translateY(110vh) scale(0); }
+  to { transform: translateY(-10vh) scale(2); }
+}
+
+.container {
+  position: relative;
+  z-index: 2;
+  width: 95%;
+  max-width: 1000px;
+}
+
+.tag {
+  display: inline-block;
+  padding: 12px 25px;
+  border: 1px solid #ff00e6;
+  border-radius: 30px;
+  color: #ff55ec;
+  box-shadow: 0 0 25px #ff00e655;
+  letter-spacing: 4px;
+  font-size: 13px;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  50% { box-shadow: 0 0 45px #ff00e6; }
+}
+
+h1 {
+  margin: 30px 0 15px;
+  font-size: clamp(35px, 8vw, 85px);
+  font-weight: 1000;
+  letter-spacing: -4px;
+  background: linear-gradient(
+    90deg,
+    #ff00d9,
+    #00eaff,
+    #b5ff00,
+    #ff00d9
+  );
+  background-size: 300%;
+  color: transparent;
+  background-clip: text;
+  animation: rainbow 3s linear infinite;
+}
+
+@keyframes rainbow {
+  to { background-position: 300%; }
+}
+
+.timer {
+  font-size: clamp(65px, 15vw, 155px);
+  font-weight: 1000;
+  letter-spacing: 3px;
+  font-variant-numeric: tabular-nums;
+  text-shadow:
+    0 0 15px #00eaff,
+    0 0 45px #a000ff,
+    0 0 90px #ff00e6;
+  animation: glitch 3s infinite;
+}
+
+@keyframes glitch {
+  0%, 90%, 100% { transform: translate(0); }
+  92% { transform: translate(-5px, 2px); }
+  94% { transform: translate(5px, -2px); }
+  96% { transform: translate(-3px); }
+}
+
+.subtitle {
+  color: #c6a9ff;
+  letter-spacing: 5px;
+  font-size: 13px;
+  margin: 25px 0;
+}
+
+.status {
+  color: #00eaff;
+  font-size: 14px;
+  letter-spacing: 3px;
+  margin-top: 20px;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-top: 35px;
+}
+
+button {
+  padding: 15px 25px;
+  border: 1px solid #ffffff44;
+  border-radius: 12px;
+  background: #ffffff12;
+  color: white;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: .2s;
+}
+
+button:hover {
+  transform: scale(1.1);
+  box-shadow: 0 0 25px #a000ff;
+}
+
+.chaos {
+  background: linear-gradient(90deg, #a000ff, #ff00bb);
+  border: 0;
+}
+
+.flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: white;
+  opacity: 0;
+  z-index: 5;
+}
+
+.flash.active {
+  animation: flash .4s;
+}
+
+@keyframes flash {
+  0% { opacity: .8; }
+  100% { opacity: 0; }
+}
+
+@media(max-width:500px) {
+  .timer { letter-spacing: 0; }
+  h1 { letter-spacing: -2px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="particles" id="particles"></div>
+<div class="flash" id="flash"></div>
+
+<div class="container">
+
+  <div class="tag">● LIVE TIMER</div>
+
+  <h1>INSANE TIMER</h1>
+
+  <div class="timer" id="timer">00:00:00</div>
+
+  <div class="subtitle">THE SHOW NEVER STOPS</div>
+
+  <div class="status" id="status">
+    WAITING FOR 18:55
+  </div>
+
+  <div class="controls">
+    <button class="chaos" onclick="chaos()">
+      💥 CHAOS
+    </button>
+
+    <button onclick="fullscreen()">
+      ⛶ FULLSCREEN
+    </button>
+  </div>
+
+  <div class="status">
+    AUTOMATIC START: 18:55
+  </div>
+
+</div>
+
+<script>
+const START_HOUR = 18;
+const START_MINUTE = 55;
+
+let started = false;
+let startTimestamp = null;
+let startDateKey = null;
+
+const timer = document.getElementById("timer");
+const statusText = document.getElementById("status");
+
+function getDateKey(date) {
+  return date.getFullYear() + "-" +
+    date.getMonth() + "-" +
+    date.getDate();
+}
+
+function updateTimer() {
+  const now = new Date();
+
+  const todayStart = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    START_HOUR,
+    START_MINUTE,
+    0
+  );
+
+  const dateKey = getDateKey(now);
+
+  // Automatisch starten om 18:55
+  if (now >= todayStart && startDateKey !== dateKey) {
+    started = true;
+    startTimestamp = todayStart.getTime();
+    startDateKey = dateKey;
+  }
+
+  if (started && startDateKey === dateKey) {
+    const elapsed = Math.floor(
+      (now.getTime() - startTimestamp) / 1000
+    );
+
+    const hours = Math.floor(elapsed / 3600);
+    const minutes = Math.floor((elapsed % 3600) / 60);
+    const seconds = elapsed % 60;
+
+    timer.textContent = [
+      hours,
+      minutes,
+      seconds
+    ].map(n => String(n).padStart(2, "0")).join(":");
+
+    statusText.textContent = "● TIMER IS LIVE";
+  } else {
+    const difference = todayStart.getTime() - now.getTime();
+
+    const hours = Math.floor(difference / 3600000);
+    const minutes = Math.floor((difference % 3600000) / 60000);
+    const seconds = Math.floor((difference % 60000) / 1000);
+
+    timer.textContent = [
+      hours,
+      minutes,
+      seconds
+    ].map(n => String(n).padStart(2, "0")).join(":");
+
+    statusText.textContent = "WAITING FOR 18:55";
+  }
+}
+
+// Automatisch updaten
+setInterval(updateTimer, 100);
+updateTimer();
+
+// Chaos effect
+function chaos() {
+  const flash = document.getElementById("flash");
+
+  flash.classList.remove("active");
+  void flash.offsetWidth;
+  flash.classList.add("active");
+
+  document.querySelector(".container").animate([
+    { transform: "translate(0) scale(1)" },
+    { transform: "translate(-12px, 5px) scale(1.05)" },
+    { transform: "translate(12px, -5px) scale(1.02)" },
+    { transform: "translate(0) scale(1)" }
+  ], {
+    duration: 500
+  });
+}
+
+// Fullscreen
+function fullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.();
+  } else {
+    document.exitFullscreen?.();
+  }
+}
+
+// Bewegende particles
+const particles = document.getElementById("particles");
+
+for (let i = 0; i < 80; i++) {
+  const particle = document.createElement("div");
+
+  particle.className = "particle";
+  particle.style.left = Math.random() * 100 + "%";
+  particle.style.animationDuration =
+    (4 + Math.random() * 9) + "s";
+  particle.style.animationDelay =
+    (-Math.random() * 10) + "s";
+
+  particle.style.background = [
+    "#00eaff",
+    "#ff00dd",
+    "#9b5cff",
+    "#00ff99"
+  ][i % 4];
+
+  particle.style.color = particle.style.background;
+
+  particles.appendChild(particle);
+}
+</script>
+
+</body>
+</html>
+
